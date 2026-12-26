@@ -1,0 +1,24 @@
+name: default
+description: Lightweight CSS/JS theme workflow for contextunity-theme
+
+checks:
+  lint:
+    cmd: acdd lint
+    description: Enforce INV-THEME-* ACDD lint rules (.acdd/lint/*.yaml)
+  theme_check:
+    cmd: node scripts/check-themes.mjs
+    description: Verify INV-THEME-COMPLETENESS and INV-THEME-CONTRAST (WCAG AA light + dark)
+  switcher_test:
+    cmd: node --test tests/switcher.test.mjs
+    description: Verify cu-theme persistence, cm-theme migration, prefers-color-scheme, .dark sync
+
+gates:
+  - id: build
+    checks: [lint, theme_check, switcher_test]
+  - id: review
+    independent_from: build
+    checks: [lint]
+  - id: deliver
+  - id: run_tests
+    checks: [lint, theme_check, switcher_test]
+  - id: handoff

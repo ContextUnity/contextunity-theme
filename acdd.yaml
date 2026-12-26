@@ -1,0 +1,9 @@
+version: 1
+project:
+  name: contextunity-theme
+  kind: library
+docs:
+  architecture: docs/architecture/README.md
+  adr: docs/adr/README.md
+workflows:
+  default: .acdd/workflows/default.yaml

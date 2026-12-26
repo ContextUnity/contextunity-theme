@@ -1,62 +1,62 @@
-# Architecture — `contextunity-theme`
+# Architecture: `contextunity-theme`
 
-## Purpose
+`contextunity-theme` owns the visual contract shared by Commerce, ERP, KB and Forge: colour tokens, named light/dark themes, framework bridges, and the light/dark switcher. It ships CSS and one small script. It holds no components, no layout and no business logic.
 
-Centralize colors, spacing, radii, shadows, table tokens, and light/dark theme switching in one neutral package so Commerce, ERP, KB, Forge (and optionally `contextunity-website`) share a single visual contract without duplicating palettes or coupling to each other.
+**Status:** these documents are the contract to implement. The directories under `src/` are empty, and no host loads the package yet. Statements about sibling repositories describe their checked-in source as of 2026-12-26.
 
-## Three-Layer Model
+## Layers
 
-1. **Dictionary (`src/tokens/`)**
-   - Defines the canonical semantic CSS custom properties (`--cu-*` or canonicalized `--cm-*` — see [ADR-0002](../adr/0002-canonical-token-dictionary-and-accent-resolution.md)) and documents what each token means:
-     - Surfaces (`bg`, `surface`, `surface-subtle`, `surface-elevated`)
-     - Borders & dividers (`border`, `border-strong`)
-     - Typography (`text`, `text-muted`, `text-inverse`)
-     - Brand / interactive (`primary`, `primary-hover`, `accent-subtle`)
-     - Semantic states (`success`, `warning`, `danger`, `info` + subtle/fg variants)
-     - Table / GridViewSpec bridge (`table-bg`, `table-header-bg`, `table-row-hover`, `table-border`, `table-selected-bg`)
-     - Geometry & elevation (`radius-*`, `shadow-*`, `space-*`)
-2. **Themes (`src/themes/`)**
-   - Named palettes providing **every** dictionary token in both `light` and `dark` modes:
-     - `graphite` — Graphite + Cobalt (extracted from Commerce as baseline).
-     - `pegasus` — Night Blue + Silver + Gold.
-   - Selected via `data-theme="<name>"` and `data-color-scheme="light" | "dark"` on `<html>`.
-3. **Bridges (`src/bridges/`)**
-   - Thin CSS variable mappings for host frameworks:
-     - Tailwind bridge (`tailwind.css`) for Commerce and KB (`--primary`, `--yellow`, etc. mapped to canonical tokens).
-     - GridViewSpec bridge (`gridviewspec.css`) mapping `--cm-*` table variables to canonical tokens.
+| Layer | Path | Owns | Colour literals |
+|---|---|---|---|
+| Dictionary | `src/tokens/tokens.css` | Every `--cu-*` name, plus static geometry values | No |
+| Themes | `src/themes/<name>.css` | A value for every themed token, in light and in dark | **Yes, only here** |
+| Bridges | `src/bridges/*` | Mappings from a framework's names to `--cu-*` | No |
+| Switcher | `src/switcher/switcher.js` | Light/dark resolution, persistence, root attributes | No |
 
-## Load Order Contract
+```mermaid
+flowchart TD
+  subgraph PKG["contextunity-theme"]
+    DICT["Dictionary: tokens.css"]
+    THEMES["Base theme: graphite.css (+ host custom themes)"]
+    SWITCH["Switcher: switcher.js"]
+    BGVS["Bridge: gridviewspec.css"]
+    BTW4["Bridge: tailwind.css (v4)"]
+    BTW3["Bridge: tailwind-v3.preset.js"]
+    THEMES -->|"assigns values to"| DICT
+    SWITCH -->|"selects light or dark block"| THEMES
+    BGVS -->|"reads --cu-*"| DICT
+    BTW4 -->|"reads --cu-*"| DICT
+    BTW3 -->|"reads --cu-*"| DICT
+  end
 
-Host applications MUST load stylesheets in this order:
+  GVS["grid-view-spec: standalone --cm-* defaults"]
+  BGVS -.->|"overrides --cm-* by cascade"| GVS
 
+  COM["Commerce"] --> BTW4
+  COM --> BGVS
+  ERP["ERP"] --> BGVS
+  FORGE["Forge"] --> BGVS
+  KB["KB"] --> BTW3
+  WEB["contextunity-website"] -->|"tokens, theme, switcher"| DICT
+  DEMO["grid-view-spec-demo"] --> GVS
 ```
-1. grid-view-spec (base minimal styles + fallback --cm-* defaults)
-2. contextunity-theme (dictionary + selected theme + optional bridge)
-3. host application styles (layout, components, rare per-app token overrides)
-```
 
-`grid-view-spec` MUST continue to work standalone without `contextunity-theme` installed.
+Solid arrows are load-time dependencies. The dotted arrow is a cascade override only: neither `grid-view-spec` nor this package imports the other.
 
-## Theme Switcher Contract
+## Rules that shape everything else
 
-- Single storage key across all ContextUnity apps: `cu-theme` (values: `light`, `dark`, or unset = system `prefers-color-scheme`).
-- Applied via a tiny pre-paint script in `<head>` to prevent FOUC (flash of unstyled/wrong-theme content).
-- Respects `window.matchMedia('(prefers-color-scheme: dark)')` when no explicit user choice is stored.
+1. `data-theme` names the **palette** (`graphite` by default, or any host-supplied custom theme). `data-color-scheme` holds the **mode** (`light`, `dark`). The hosts currently put the mode in `data-theme`.
+2. `<html>` also carries the class `dark` in dark mode. GridViewSpec's CSS and JavaScript, and Commerce's Tailwind variant, need it.
+3. Stylesheets load in the order Tailwind → GridViewSpec → theme → bridge → host.
+4. There is no `--cu-accent`. That word has four incompatible meanings across the sibling repositories.
 
-## Non-Negotiable Rules (Invariants)
+## Documents
 
-1. **INV-THEME-PURE-COLORS**: Direct color literals (`#hex`, `rgb()`, `hsl()`, `oklch()`) are allowed **only** inside `src/themes/*.css`. Host apps and `src/bridges/` must reference tokens only; enforced by linter.
-2. **INV-THEME-SEMANTIC-STATES**: State colors (`success`, `warning`, `danger`, `info`) are reserved for semantic status only — never for decoration or branding.
-3. **INV-THEME-COMPLETENESS**: Automated test verifies every theme defines 100% of dictionary tokens in both `light` and `dark` variants.
-4. **INV-THEME-CONTRAST**: Automated test verifies text-on-surface contrast meets WCAG AA (`>= 4.5:1` for normal text, `>= 3:1` for large text/UI components) in both `light` and `dark` variants.
-5. **INV-THEME-ZERO-COUPLING**: `contextunity-theme` has zero runtime or build dependency on any ContextUnity product repo.
+| Document | Read it for |
+|---|---|
+| [Token dictionary](token-dictionary.md) | Every `--cu-*` token, Graphite values, the cross-repo mapping table, the `--cm-accent` resolution |
+| [Themes and switcher](themes-and-switcher.md) | Theme file format, HTML attributes, pre-paint lifecycle, `cm-theme` import |
+| [Bridges and cascade](bridges-and-cascade.md) | Load order, bridge contents, packaging, per-host adoption, website and demo boundaries |
+| [Invariants and verification](invariants-and-verification.md) | The enforceable rules, `.acdd/lint/*.yaml` specs, and the test that proves each one |
 
-## Migration Sequence
-
-1. **Dictionary**: Reconcile token names across `grid-view-spec`, Commerce, Forge, and KB; resolve the `--cm-accent` collision ([ADR-0002](../adr/0002-canonical-token-dictionary-and-accent-resolution.md)).
-2. **Baseline theme (`graphite`)**: Extract Commerce palette into `src/themes/graphite.css`. Verify Commerce screens have zero visual regression.
-3. **Forge**: Replace inline `_design_tokens.html` palette with `contextunity-theme`; migrate `cu-theme` switcher to shared script.
-4. **ERP**: Attach `contextunity-theme` + GridViewSpec bridge; remove ad-hoc colors from `erp.css`.
-5. **KB**: Connect via Tailwind bridge; remove duplicated `--primary`/`--yellow` definitions.
-6. **Pegasus theme**: Add `src/themes/pegasus.css` (night blue, silver, gold) passing completeness and contrast gates.
-7. **Marketing / Demo sites**: Optional token adoption in `contextunity-website` and `gridviewspec-demo` ([ADR-0003](../adr/0003-gridviewspec-independence-and-website-boundary.md)).
+The decisions behind these documents are in the [ADR index](../adr/README.md).

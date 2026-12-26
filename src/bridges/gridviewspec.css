@@ -1,0 +1,23 @@
+/* ================================================================
+   contextunity-theme — GridViewSpec Bridge (--cm-* -> --cu-*)
+   Load AFTER gridviewspec.css. Zero raw colour literals.
+   Keeps grid-view-spec 100% standalone when this bridge is absent.
+   ================================================================ */
+
+:root {
+  --cm-bg: var(--cu-table-bg);
+  --cm-surface: var(--cu-surface);
+  --cm-border: var(--cu-table-border);
+  --cm-text: var(--cu-text);
+  --cm-text-muted: var(--cu-text-muted);
+  --cm-primary: var(--cu-primary);
+  --cm-primary-hover: var(--cu-primary-hover);
+  --cm-accent: var(--cu-accent-subtle);
+  --cm-table-header-bg: var(--cu-table-header-bg);
+  --cm-table-row-hover: var(--cu-table-row-hover);
+  --cm-table-selected-bg: var(--cu-table-selected-bg);
+  --cm-danger: var(--cu-danger);
+  --cm-success: var(--cu-success);
+  --cm-warning: var(--cu-warning);
+  --cm-info: var(--cu-info);
+}
