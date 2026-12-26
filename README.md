@@ -10,6 +10,7 @@ Shared design tokens, light/dark themes, Tailwind bridge, and zero-flicker theme
 - `src/themes/` — named themes (`graphite`, `pegasus`), each providing full light + dark values.
 - `src/bridges/` — framework bridges (e.g. Tailwind CSS mapping for Commerce and KB).
 - `src/switcher/` — minimal inline/deferred light/dark theme switcher script (single storage key, pre-paint application).
+- `templates/zola/` — shared Zola/Tera site theme (landing + docs) for `contextunity`, `contextunity-acdd`, and `grid-view-spec` websites. Excluded from published package artifacts (only `src/` is packaged).
 
 ## Principles
 
