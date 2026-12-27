@@ -37,14 +37,21 @@ if (themeToggle) {
       window.__syncHighlightTheme(theme);
     }
   };
-  syncThemeBtn(document.documentElement.getAttribute("data-theme") || "dark");
+  const getMode = () =>
+    window.CuTheme
+      ? window.CuTheme.get()
+      : (document.documentElement.getAttribute("data-color-scheme") || "dark");
+  syncThemeBtn(getMode());
   themeToggle.addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-    const next = current === "light" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("cu-theme", next);
-    } catch (e) {}
+    const next = window.CuTheme
+      ? window.CuTheme.toggle()
+      : (getMode() === "light" ? "dark" : "light");
+    if (!window.CuTheme) {
+      document.documentElement.setAttribute("data-color-scheme", next);
+      try {
+        localStorage.setItem("cu-theme", next);
+      } catch (e) {}
+    }
     syncThemeBtn(next);
     if (window.__cuRenderMermaid) window.__cuRenderMermaid(true);
   });

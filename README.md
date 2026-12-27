@@ -43,6 +43,6 @@ Only `src/` is included in published package artifacts. `templates/zola/` is con
 ## Principles
 
 - **Zero business logic**: pure CSS + minimal switcher JS; optional thin Django wrapper.
-- **No upward dependencies**: zero coupling to Commerce, ERP, KB, Forge, or `grid-view-spec`.
+- **No upward dependencies**: zero coupling to projects or `grid-view-spec`.
 - **Single source of truth for colors**: raw color literals belong only in theme files (`src/themes/*.css` or host theme files).
 - **Components stay in host apps**: this repository owns tokens, themes, and switcher state — never UI widgets.
